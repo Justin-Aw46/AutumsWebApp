@@ -1,3 +1,10 @@
+# How to start app in localhost
+Under AutumsWebApp directory run teh following command
+
+npm run dev -- --host 127.0.0.1
+
+Access the localhost shown in the terminal in any web browser.
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
