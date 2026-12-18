@@ -1,23 +1,33 @@
-# How to start app in localhost
-Under AutumsWebApp directory run teh following command
+# Autumn’s Bakehouse
 
-npm run dev -- --host 127.0.0.1
+## Local development
 
-Access the localhost shown in the terminal in any web browser.
+Install dependencies with `npm install`. Copy `.env.example` to `.env` and fill in the settings below. Start the storefront and API with `npm run dev`, then open `http://localhost:5173`.
 
-# React + Vite
+## Stripe and pickup orders
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Set `STRIPE_SECRET_KEY` to a Stripe test secret. Run the following in a second terminal and copy the signing secret it prints into `STRIPE_WEBHOOK_SECRET` in `.env`.
 
-Currently, two official plugins are available:
+```powershell
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:4242/api/stripe/webhook
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Set `DATABASE_URL` to a PostgreSQL connection URL. The server creates its order and notification tables at startup. Restart `npm run dev` whenever you change `.env`.
 
-## React Compiler
+The cart collects the customer's email, phone number, and requested pickup date before redirecting to Stripe. Dates are entered as DD/MM/YYYY and checked against the current date in Singapore. Mondays are closed. The server adds the `pickup_date` column to existing databases at startup. Earlier orders with `pickup_at` retain their original data. There is currently no preparation lead time or capacity limit.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Email notifications
 
-## Expanding the Oxlint configuration
+The server uses Resend to deliver customer confirmations and bakery order notifications. Set `RESEND_API_KEY` to your Resend API key and `EMAIL_FROM` to a sender on your verified domain, such as `Autumn’s Bakehouse <orders@your-domain.com>`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Edit `BAKERY_EMAIL` to change the bakery recipient. It defaults to the tester address `zhikai2004@gmail.com` in Stripe test mode. Optional `NOTIFICATIONS_TEST_RECIPIENT` redirects both notifications to one address. Leave it empty or remove it to use the customer's entered email for confirmations.
+
+The backend records each paid order and queues its two emails in the same database transaction. A background worker retries failed deliveries. The database tracks processed Stripe events and notification status across restarts.
+
+## Deployment
+
+For a Render web service, use `npm install && npm run build` as the build command and `npm start` as the start command. Set `APP_URL` to the public HTTPS site URL and `DATABASE_URL` to the persistent PostgreSQL connection URL. Set the Stripe, Resend and email settings in the service environment.
+
+For production, change `BAKERY_EMAIL` to the bakery’s real inbox and remove `NOTIFICATIONS_TEST_RECIPIENT` so customer confirmations reach customers. Use live Stripe keys and register a snapshot webhook destination at `<APP_URL>/api/stripe/webhook` for the three checkout events listed above. Set `STRIPE_WEBHOOK_SECRET` to that destination’s signing secret. The CLI listener is for local development.
+
+Keep `.env` private. It is ignored by Git. Confirm the displayed starting prices and pickup arrangements before accepting live orders.
