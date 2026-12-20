@@ -111,6 +111,7 @@ function HomePage() {
       ...currentCart,
       [product.id]: (currentCart[product.id] || 0) + 1,
     }))
+    setIsCartOpen(true)
     setCartAnnouncement(`${product.name} added to cart.`)
   }
 

@@ -73,6 +73,7 @@ function MenuPage() {
       ...currentCart,
       [product.id]: (currentCart[product.id] || 0) + 1,
     }))
+    setIsCartOpen(true)
     setAnnouncement(`${product.name} added to cart.`)
   }
 
