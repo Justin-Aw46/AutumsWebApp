@@ -449,8 +449,49 @@
 }
 
 .cart-items {
+  flex: none;
+}
+
+.cart-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+}
+
+.pickup-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.pickup-form h3,
+.pickup-form p {
+  margin: 0;
+  color: #56352b;
+}
+
+.pickup-form p {
+  font-size: 13px;
+}
+
+.pickup-form label {
+  display: grid;
+  gap: 5px;
+  color: #56352b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pickup-form input,
+.pickup-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #dfcfc0;
+  border-radius: 6px;
+  background: #fff;
+  color: #56352b;
+  font: inherit;
 }
 
 .cart-item {
@@ -548,7 +589,7 @@
   font-size: 12px;
 }
 
-.checkout-placeholder,
+.checkout-button,
 .cart-empty button {
   width: 100%;
   min-height: 48px;
@@ -559,10 +600,26 @@
   font-weight: 700;
 }
 
-.checkout-placeholder:disabled {
+.checkout-button:disabled {
   background: #c9b8a9;
   color: #fff;
   cursor: not-allowed;
+}
+
+.checkout-error {
+  margin: 0 0 10px;
+  color: #a33c16;
+  font-size: 13px;
+}
+
+.checkout-notice {
+  position: relative;
+  z-index: 31;
+  margin: 45px 0 0;
+  padding: 15px 24px;
+  background: #f3e9d8;
+  color: #56352b;
+  text-align: center;
 }
 
 .cart-empty {
@@ -910,6 +967,10 @@
 }
 
 @media (max-width: 700px) {
+  .checkout-notice {
+    margin-top: 40px;
+  }
+
   .sticky-header {
     height: 62px;
   }

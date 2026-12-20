@@ -1,65 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import autumsLogo from '../assets/AutumsLogoRound.png'
+import { products } from '../products.js'
+import { pickupDateValue } from '../pickup.js'
 import '../App.css'
-
-const products = [
-    {
-      id: 'tea-cakes',
-      name: 'Tea Cakes',
-      priceInCents: 580,
-      description: 'Buttery, moist tea cakes inspired by autumn flavours.',
-      image:
-        'https://res.cloudinary.com/dufrqh5qv/image/upload/f_auto,q_auto,w_900,c_limit/v1797493278/Cloudinary-Upload/Bundt_Group_Edited_smrb0f.jpg',
-    },
-    {
-      id: 'toasted-smores-pie',
-      name: "Toasted S'mores Pie",
-      priceInCents: 5800,
-      description: '70% dark chocolate filling with a toasted marshmallow meringue.',
-      image:
-        'https://images.unsplash.com/photo-1567327613485-fbc7bf196198?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-      id: 'signature-maple-tea-cake',
-      name: 'Signature Maple Tea Cake',
-      priceInCents: 1880,
-      description: 'Pure Maple extracts with nutty and toffee undertones.',
-      image:
-        'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-      id: 'autumn-apple-tart',
-      name: 'Autumn Apple Tart',
-      priceInCents: 850,
-      description: 'Crisp pastry filled with spiced apples and a little brown sugar.',
-      image:
-        'https://images.unsplash.com/photo-1562007908-17c67e878c88?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-      id: 'chocolate-celebration-cake',
-      name: 'Chocolate Celebration Cake',
-      priceInCents: 4800,
-      description: 'Rich chocolate layers finished with a smooth cocoa buttercream.',
-      image:
-        'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-      id: 'cinnamon-morning-bun',
-      name: 'Cinnamon Morning Bun',
-      priceInCents: 620,
-      description: 'A soft, flaky bun rolled in cinnamon sugar and baked golden.',
-      image:
-        'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-      id: 'berry-cream-tart',
-      name: 'Berry Cream Tart',
-      priceInCents: 980,
-      description: 'Seasonal berries on vanilla cream in a buttery tart shell.',
-      image:
-        'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85',
-    },
-]
 
 const CART_STORAGE_KEY = 'autums-bakehouse-cart'
 
@@ -89,10 +32,49 @@ function HomePage() {
   const [cart, setCart] = useState(loadCart)
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [cartAnnouncement, setCartAnnouncement] = useState('')
+  const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [checkoutNotice, setCheckoutNotice] = useState('')
+  const [customer, setCustomer] = useState({ email: '', phone: '', pickupDate: '' })
 
   useEffect(() => {
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
   }, [cart])
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    const checkoutResult = query.get('checkout')
+
+    if (checkoutResult === 'cancelled') {
+      setCheckoutNotice('Checkout was cancelled. Your cart is still here whenever you are ready.')
+      return
+    }
+
+    const sessionId = query.get('session_id')
+    if (checkoutResult !== 'success' || !sessionId) return
+
+    let isCurrent = true
+    fetch(`/api/checkout-session?session_id=${encodeURIComponent(sessionId)}`)
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'We could not confirm this payment yet.')
+        return result
+      })
+      .then((result) => {
+        if (!isCurrent) return
+        if (result.paymentStatus === 'paid') {
+          setCheckoutNotice('Payment received. Bring your Stripe receipt to collect your order at Autumn’s Bakehouse, 8 Mattar Rd, Level 2.')
+          setCart({})
+        } else {
+          setCheckoutNotice('Your payment is still processing. Wait for Stripe to confirm it before collecting your order.')
+        }
+      })
+      .catch(() => {
+        if (isCurrent) setCheckoutNotice('We could not confirm your payment. Please contact hello@autumnsbakehouse.com before trying again.')
+      })
+
+    return () => { isCurrent = false }
+  }, [])
 
   useEffect(() => {
     if (!isCartOpen) return undefined
@@ -151,6 +133,40 @@ function HomePage() {
     })
   }
 
+  function updateCustomer(event) {
+    const { name, value } = event.target
+    setCustomer((current) => ({ ...current, [name]: value }))
+  }
+
+  async function startCheckout(event) {
+    event.preventDefault()
+    if (!pickupDateValue(customer.pickupDate)) {
+      setCheckoutError('Enter a valid upcoming date in DD/MM/YYYY. We are closed on Mondays.')
+      return
+    }
+    setIsCheckingOut(true)
+    setCheckoutError('')
+
+    try {
+      const response = await fetch('/api/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
+          customer,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Checkout could not be started.')
+      if (!result.url) throw new Error('Stripe did not return a checkout link.')
+
+      window.location.assign(result.url)
+    } catch (error) {
+      setCheckoutError(error.message || 'Checkout could not be started. Please try again.')
+      setIsCheckingOut(false)
+    }
+  }
+
   return (
     <div className="site">
       <div className="sticky-header">
@@ -193,6 +209,8 @@ function HomePage() {
       </div>
 
       <main id="top">
+        {checkoutNotice && <p className="checkout-notice" role="status">{checkoutNotice}</p>}
+
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-shade" />
           <div className="hero-copy">
@@ -346,7 +364,7 @@ function HomePage() {
                 <button type="button" onClick={() => setIsCartOpen(false)}>Browse the menu</button>
               </div>
             ) : (
-              <>
+              <div className="cart-content">
                 <div className="cart-items">
                   {cartItems.map((item) => (
                     <article className="cart-item" key={item.id}>
@@ -370,10 +388,28 @@ function HomePage() {
 
                 <div className="cart-summary">
                   <div className="cart-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotalInCents)}</strong></div>
-                  <p>Taxes and any delivery fees are calculated at checkout.</p>
-                  <button className="checkout-placeholder" type="button" disabled>Checkout coming soon</button>
+                  <form className="pickup-form" onSubmit={startCheckout}>
+                    <h3>Pickup details</h3>
+                    <p>Choose a pickup date. We are closed on Mondays.</p>
+                    <label>
+                      Email for confirmation
+                      <input type="email" name="email" autoComplete="email" maxLength={254} required value={customer.email} onChange={updateCustomer} />
+                    </label>
+                    <label>
+                      Contact number
+                      <input type="tel" name="phone" autoComplete="tel" maxLength={30} required value={customer.phone} onChange={updateCustomer} />
+                    </label>
+                    <label>
+                      Pickup date
+                      <input type="text" name="pickupDate" placeholder="DD/MM/YYYY" inputMode="numeric" maxLength={10} required value={customer.pickupDate} onChange={updateCustomer} />
+                    </label>
+                    {checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}
+                    <button className="checkout-button" type="submit" disabled={isCheckingOut}>
+                      {isCheckingOut ? 'Opening secure checkout…' : 'Continue to secure checkout'}
+                    </button>
+                  </form>
                 </div>
-              </>
+              </div>
             )}
           </section>
         </div>
