@@ -44,6 +44,7 @@ function HomePage() {
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)
     const checkoutResult = query.get('checkout')
+    if (query.get('cart') === 'open') setIsCartOpen(true)
 
     if (checkoutResult === 'cancelled') {
       setCheckoutNotice('Checkout was cancelled. Your cart is still here whenever you are ready.')
@@ -202,7 +203,7 @@ function HomePage() {
 
         <nav className="nav" aria-label="Main navigation">
           <a href="/events">Events</a>
-          <a href="#menu">Menu</a>
+          <a href="/menu">Menu</a>
           <a href="#faq">FAQ</a>
           <a href="#location">cafe autumn&apos;s</a>
         </nav>
@@ -236,7 +237,7 @@ function HomePage() {
               </div>
               <div>
                 <p className="featured-label">ALL-TIME<br />FAVOURITES</p>
-                <a className="outline-button" href="#menu">View all</a>
+                <a className="outline-button" href="/menu">View all</a>
               </div>
             </article>
 
@@ -283,7 +284,7 @@ function HomePage() {
           <div className="section-heading">
             <h2>BAKES TO COMPLETE YOUR EVENT</h2>
             <p>Looking for something special for your event?</p>
-            <a className="yellow-button" href="#location">Shop whole pies &gt;</a>
+            <a className="yellow-button" href="/menu">Shop whole pies &gt;</a>
           </div>
 
           <div className="event-grid">

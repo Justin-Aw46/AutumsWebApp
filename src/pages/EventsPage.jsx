@@ -36,7 +36,7 @@ function EventsPage() {
 
         <nav className="nav" aria-label="Main navigation">
           <a className="active" href="/events" aria-current="page">Events</a>
-          <a href="/#menu">Menu</a>
+          <a href="/menu">Menu</a>
           <a href="/#faq">FAQ</a>
           <a href="/#location">cafe autumn&apos;s</a>
         </nav>
