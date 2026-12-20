@@ -1,61 +1,155 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import autumsLogo from '../assets/AutumsLogoRound.png'
 import '../App.css'
 
-function HomePage() {
-  const productCarousel = useRef(null)
-
-  const products = [
+const products = [
     {
+      id: 'tea-cakes',
       name: 'Tea Cakes',
-      price: '$5.80',
+      priceInCents: 580,
       description: 'Buttery, moist tea cakes inspired by autumn flavours.',
       image:
         'https://res.cloudinary.com/dufrqh5qv/image/upload/f_auto,q_auto,w_900,c_limit/v1797493278/Cloudinary-Upload/Bundt_Group_Edited_smrb0f.jpg',
     },
     {
+      id: 'toasted-smores-pie',
       name: "Toasted S'mores Pie",
-      price: '$58',
+      priceInCents: 5800,
       description: '70% dark chocolate filling with a toasted marshmallow meringue.',
       image:
         'https://images.unsplash.com/photo-1567327613485-fbc7bf196198?auto=format&fit=crop&w=900&q=85',
     },
     {
+      id: 'signature-maple-tea-cake',
       name: 'Signature Maple Tea Cake',
-      price: '$18.80',
+      priceInCents: 1880,
       description: 'Pure Maple extracts with nutty and toffee undertones.',
       image:
         'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=85',
     },
     {
+      id: 'autumn-apple-tart',
       name: 'Autumn Apple Tart',
-      price: '$8.50',
+      priceInCents: 850,
       description: 'Crisp pastry filled with spiced apples and a little brown sugar.',
       image:
         'https://images.unsplash.com/photo-1562007908-17c67e878c88?auto=format&fit=crop&w=900&q=85',
     },
     {
+      id: 'chocolate-celebration-cake',
       name: 'Chocolate Celebration Cake',
-      price: '$48',
+      priceInCents: 4800,
       description: 'Rich chocolate layers finished with a smooth cocoa buttercream.',
       image:
         'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85',
     },
     {
+      id: 'cinnamon-morning-bun',
       name: 'Cinnamon Morning Bun',
-      price: '$6.20',
+      priceInCents: 620,
       description: 'A soft, flaky bun rolled in cinnamon sugar and baked golden.',
       image:
         'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
     },
     {
+      id: 'berry-cream-tart',
       name: 'Berry Cream Tart',
-      price: '$9.80',
+      priceInCents: 980,
       description: 'Seasonal berries on vanilla cream in a buttery tart shell.',
       image:
         'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85',
     },
-  ]
+]
+
+const CART_STORAGE_KEY = 'autums-bakehouse-cart'
+
+function formatPrice(priceInCents) {
+  return `$${(priceInCents / 100).toFixed(2)}`
+}
+
+function loadCart() {
+  try {
+    const savedCart = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || '{}')
+    return Object.fromEntries(
+      Object.entries(savedCart).filter(([productId, quantity]) =>
+        products.some((product) => product.id === productId) &&
+        Number.isInteger(quantity) &&
+        quantity > 0,
+      ),
+    )
+  } catch {
+    return {}
+  }
+}
+
+function HomePage() {
+  const productCarousel = useRef(null)
+  const cartButton = useRef(null)
+  const closeCartButton = useRef(null)
+  const [cart, setCart] = useState(loadCart)
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [cartAnnouncement, setCartAnnouncement] = useState('')
+
+  useEffect(() => {
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
+  }, [cart])
+
+  useEffect(() => {
+    if (!isCartOpen) return undefined
+
+    closeCartButton.current?.focus()
+
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setIsCartOpen(false)
+    }
+
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      cartButton.current?.focus()
+    }
+  }, [isCartOpen])
+
+  const cartItems = useMemo(
+    () => products.filter((product) => cart[product.id]).map((product) => ({
+      ...product,
+      quantity: cart[product.id],
+    })),
+    [cart],
+  )
+  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0)
+  const subtotalInCents = cartItems.reduce(
+    (subtotal, item) => subtotal + item.priceInCents * item.quantity,
+    0,
+  )
+
+  function addToCart(product) {
+    setCart((currentCart) => ({
+      ...currentCart,
+      [product.id]: (currentCart[product.id] || 0) + 1,
+    }))
+    setCartAnnouncement(`${product.name} added to cart.`)
+  }
+
+  function changeQuantity(productId, amount) {
+    setCart((currentCart) => {
+      const nextQuantity = (currentCart[productId] || 0) + amount
+      if (nextQuantity <= 0) {
+        const nextCart = { ...currentCart }
+        delete nextCart[productId]
+        return nextCart
+      }
+      return { ...currentCart, [productId]: nextQuantity }
+    })
+  }
+
+  function removeFromCart(productId) {
+    setCart((currentCart) => {
+      const nextCart = { ...currentCart }
+      delete nextCart[productId]
+      return nextCart
+    })
+  }
 
   return (
     <div className="site">
@@ -72,12 +166,21 @@ function HomePage() {
             <span>autumn&apos;s bakehouse</span>
           </a>
 
-          <button className="cart-button" aria-label="Shopping cart">
+          <button
+            className="cart-button"
+            type="button"
+            aria-label={`Shopping cart${cartCount ? `, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={isCartOpen}
+            ref={cartButton}
+            onClick={() => setIsCartOpen(true)}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 5h2l2.2 9.2h8.7l2-6H7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               <circle cx="9" cy="18" r="1.4" />
               <circle cx="16" cy="18" r="1.4" />
             </svg>
+            {cartCount > 0 && <span className="cart-count">{cartCount > 99 ? '99+' : cartCount}</span>}
           </button>
         </header>
 
@@ -142,9 +245,9 @@ function HomePage() {
                   <article className="product-card" key={product.name}>
                     <img src={product.image} alt="" />
                     <h3>{product.name}</h3>
-                    <p className="price">FROM {product.price}</p>
+                    <p className="price">FROM {formatPrice(product.priceInCents)}</p>
                     <p className="description">{product.description}</p>
-                    <button type="button">Add to cart</button>
+                    <button type="button" onClick={() => addToCart(product)}>Add to cart</button>
                   </article>
                 ))}
               </div>
@@ -215,6 +318,66 @@ function HomePage() {
           </div>
         </section>
       </main>
+
+      <p className="visually-hidden" aria-live="polite" aria-atomic="true">{cartAnnouncement}</p>
+
+      {isCartOpen && (
+        <div className="cart-layer">
+          <button className="cart-backdrop" type="button" aria-label="Close cart" onClick={() => setIsCartOpen(false)} />
+          <section
+            className="cart-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cart-title"
+          >
+            <div className="cart-drawer-header">
+              <div>
+                <p className="cart-kicker">AUTUMN&apos;S BAKEHOUSE</p>
+                <h2 id="cart-title">Your cart <span>({cartCount})</span></h2>
+              </div>
+              <button ref={closeCartButton} className="cart-close" type="button" onClick={() => setIsCartOpen(false)} aria-label="Close cart">×</button>
+            </div>
+
+            {cartItems.length === 0 ? (
+              <div className="cart-empty">
+                <span aria-hidden="true">♡</span>
+                <h3>Your cart is waiting</h3>
+                <p>Add a bakehouse classic and it&apos;ll show up here.</p>
+                <button type="button" onClick={() => setIsCartOpen(false)}>Browse the menu</button>
+              </div>
+            ) : (
+              <>
+                <div className="cart-items">
+                  {cartItems.map((item) => (
+                    <article className="cart-item" key={item.id}>
+                      <img src={item.image} alt="" />
+                      <div className="cart-item-details">
+                        <h3>{item.name}</h3>
+                        <p>{formatPrice(item.priceInCents)} each</p>
+                        <div className="cart-item-actions">
+                          <div className="quantity-control" aria-label={`${item.name} quantity`}>
+                            <button type="button" onClick={() => changeQuantity(item.id, -1)} aria-label={`Decrease ${item.name} quantity`}>−</button>
+                            <span aria-live="polite">{item.quantity}</span>
+                            <button type="button" onClick={() => changeQuantity(item.id, 1)} aria-label={`Increase ${item.name} quantity`}>+</button>
+                          </div>
+                          <button className="remove-item" type="button" onClick={() => removeFromCart(item.id)}>Remove</button>
+                        </div>
+                      </div>
+                      <strong className="cart-item-total">{formatPrice(item.priceInCents * item.quantity)}</strong>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="cart-summary">
+                  <div className="cart-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotalInCents)}</strong></div>
+                  <p>Taxes and any delivery fees are calculated at checkout.</p>
+                  <button className="checkout-placeholder" type="button" disabled>Checkout coming soon</button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
 
       <footer className="footer">
         <div>
