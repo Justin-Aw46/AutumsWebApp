@@ -201,7 +201,7 @@ function HomePage() {
         </header>
 
         <nav className="nav" aria-label="Main navigation">
-          <a href="#events">Events</a>
+          <a href="/events">Events</a>
           <a href="#menu">Menu</a>
           <a href="#faq">FAQ</a>
           <a href="#location">cafe autumn&apos;s</a>
@@ -287,7 +287,7 @@ function HomePage() {
           </div>
 
           <div className="event-grid">
-            <a className="event-card" href="#location">
+            <a className="event-card" href="/events">
               <img
                 src="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=1200&q=85"
                 alt="A table set for a party"

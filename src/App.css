@@ -104,6 +104,198 @@
   color: #ffd8b7;
 }
 
+.nav a.active {
+  color: #ffd178;
+  border-bottom: 1px solid #ffd178;
+}
+
+.events-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.search-button {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #b44a26;
+  background: #fff;
+}
+
+.search-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.events-page-main {
+  min-height: 550px;
+  padding: 64px 62px 80px;
+  background: #fff;
+}
+
+.events-page-main h1 {
+  margin: 0 0 12px;
+  color: #c34f20;
+  font-family: 'Gaegu', cursive;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: 1px;
+}
+
+.events-introduction {
+  margin: 0 0 30px;
+  color: #56352b;
+  font-family: 'Gaegu', cursive;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.events-introduction a {
+  color: #56352b;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.events-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  max-width: 860px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.events-service-card {
+  min-width: 0;
+  color: #c34f20;
+  font-family: 'Gaegu', cursive;
+}
+
+.events-service-card > img,
+.events-service-image {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+}
+
+.events-service-card > img {
+  border: 1px solid #eee6da;
+}
+
+.events-service-image {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #eee6da;
+}
+
+.events-service-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.12) saturate(0.72);
+}
+
+.coming-soon-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #b94b23;
+  border-radius: 50%;
+  background: #fff;
+  color: #56352b;
+  font-size: 24px;
+  box-shadow: 0 2px 8px rgba(86, 53, 43, 0.15);
+}
+
+.events-service-card h2 {
+  margin: 12px 0 4px;
+  font-size: 19px;
+  text-align: left;
+}
+
+.events-service-card p {
+  min-height: 42px;
+  margin: 0 0 18px;
+  color: #56352b;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.events-enquire-button,
+.events-coming-soon {
+  width: 150px;
+  height: 43px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: #f4b51f;
+  color: #fff;
+  font-size: 16px;
+  text-align: center;
+  box-shadow: 4px 4px 0 #9b68df;
+}
+
+.coming-soon-card h2 {
+  margin-bottom: 14px;
+  color: #cc8aa4;
+}
+
+.events-coming-soon {
+  background: #ffc92f;
+  box-shadow: 4px 4px 0 #9b68df;
+}
+
+.events-footer {
+  background: #b94b23;
+  color: #fff;
+  font-family: 'Gaegu', cursive;
+}
+
+.events-footer-main {
+  min-height: 260px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  padding: 52px 62px 38px;
+}
+
+.events-footer .footer-brand {
+  color: #fff;
+}
+
+.events-footer p,
+.events-footer address,
+.events-footer .email {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.35;
+  font-style: normal;
+}
+
+.events-footer address {
+  margin-top: 32px;
+}
+
+.events-footer .footer-links {
+  color: #fff;
+  line-height: 1.55;
+}
+
+.events-footer .socials {
+  color: #fff;
+}
+
 .hero {
   position: relative;
   height: 560px;
@@ -941,7 +1133,9 @@
   .products-section,
   .events-section,
   .location-section,
-  .footer {
+  .footer,
+  .events-page-main,
+  .events-footer-main {
     padding-left: 30px;
     padding-right: 30px;
   }
@@ -1059,6 +1253,40 @@
 
   .events-section {
     padding-top: 44px;
+  }
+
+  .events-page-main {
+    min-height: 0;
+    padding: 48px 20px 60px;
+  }
+
+  .events-page-main h1 {
+    font-size: 31px;
+  }
+
+  .events-card-grid {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+
+  .events-service-card > img,
+  .events-service-image {
+    height: 250px;
+  }
+
+  .events-footer-main {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 42px 20px 34px;
+  }
+
+  .events-footer .footer-links {
+    align-items: flex-start;
+    margin-top: 34px;
+  }
+
+  .events-footer .socials {
+    margin-top: 18px;
   }
 
   .event-grid {
