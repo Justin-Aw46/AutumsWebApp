@@ -189,12 +189,12 @@ function HomePage() {
           <div className="location-images">
             <img
               className="shop-sign"
-              src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=700&q=85"
+              src="https://res.cloudinary.com/dufrqh5qv/image/upload/v1797560779/DSCF5037-compressed_lsucog.jpg"
               alt="The cafe storefront"
             />
             <img
               className="counter"
-              src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=700&q=85"
+              src="https://res.cloudinary.com/dufrqh5qv/image/upload/v1797560780/DSCF5044-compressed_jkm6ft.jpg"
               alt="The cafe counter"
             />
           </div>

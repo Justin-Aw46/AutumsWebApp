@@ -438,21 +438,22 @@
 }
 
 .location-section {
-  min-height: 560px;
+  min-height: 455px;
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 460px) minmax(0, 340px);
   align-items: center;
-  gap: 10%;
-  padding: 85px 62px 70px;
+  justify-content: start;
+  gap: 60px;
+  padding: 58px 24px 46px 64px;
   border-top: 1px solid #eee;
   background: #fff;
 }
 
 .location-images {
   display: grid;
-  grid-template-columns: 1fr 0.8fr;
+  grid-template-columns: minmax(0, 250px) minmax(0, 172px);
   align-items: end;
-  gap: 26px;
+  gap: 36px;
 }
 
 .location-images img {
@@ -461,12 +462,12 @@
 }
 
 .shop-sign {
-  height: 330px;
+  height: 376px;
   object-position: center;
 }
 
 .counter {
-  height: 250px;
+  height: 228px;
   object-position: center;
 }
 
@@ -474,6 +475,7 @@
   position: relative;
   color: #c34f20;
   font-family: 'Gaegu', cursive;
+  transform: translateX(150px);
 }
 
 .location-details h2 {
@@ -481,9 +483,14 @@
   font-size: 23px;
 }
 
+.location-details h3 {
+  margin: 18px 0 4px;
+  font-size: 21px;
+}
+
 .location-details p {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -575,6 +582,11 @@
   .footer {
     padding-left: 30px;
     padding-right: 30px;
+  }
+
+  .location-section {
+    padding-left: 20px;
+    padding-right: 20px;
   }
 
   .orange-banner {
@@ -697,6 +709,7 @@
   }
 
   .location-images {
+    grid-template-columns: 1.45fr 1fr;
     gap: 12px;
   }
 
