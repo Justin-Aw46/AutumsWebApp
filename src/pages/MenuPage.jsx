@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import autumsLogo from '../assets/AutumsLogoRound.png'
 import { products } from '../products.js'
+import { pickupDateValue } from '../pickup.js'
 import '../App.css'
 
 const CART_STORAGE_KEY = 'autums-bakehouse-cart'
@@ -25,14 +26,47 @@ function loadCart() {
 }
 
 function MenuPage() {
+  const cartButton = useRef(null)
+  const closeCartButton = useRef(null)
   const [cart, setCart] = useState(loadCart)
   const [announcement, setAnnouncement] = useState('')
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [customer, setCustomer] = useState({ email: '', phone: '', pickupDate: '' })
 
   useEffect(() => {
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
   }, [cart])
 
-  const cartCount = Object.values(cart).reduce((count, quantity) => count + quantity, 0)
+  useEffect(() => {
+    if (!isCartOpen) return undefined
+
+    closeCartButton.current?.focus()
+
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setIsCartOpen(false)
+    }
+
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      cartButton.current?.focus()
+    }
+  }, [isCartOpen])
+
+  const cartItems = useMemo(
+    () => products.filter((product) => cart[product.id]).map((product) => ({
+      ...product,
+      quantity: cart[product.id],
+    })),
+    [cart],
+  )
+  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0)
+  const subtotalInCents = cartItems.reduce(
+    (subtotal, item) => subtotal + item.priceInCents * item.quantity,
+    0,
+  )
 
   function addToCart(product) {
     setCart((currentCart) => ({
@@ -40,6 +74,60 @@ function MenuPage() {
       [product.id]: (currentCart[product.id] || 0) + 1,
     }))
     setAnnouncement(`${product.name} added to cart.`)
+  }
+
+  function changeQuantity(productId, amount) {
+    setCart((currentCart) => {
+      const nextQuantity = (currentCart[productId] || 0) + amount
+      if (nextQuantity <= 0) {
+        const nextCart = { ...currentCart }
+        delete nextCart[productId]
+        return nextCart
+      }
+      return { ...currentCart, [productId]: nextQuantity }
+    })
+  }
+
+  function removeFromCart(productId) {
+    setCart((currentCart) => {
+      const nextCart = { ...currentCart }
+      delete nextCart[productId]
+      return nextCart
+    })
+  }
+
+  function updateCustomer(event) {
+    const { name, value } = event.target
+    setCustomer((current) => ({ ...current, [name]: value }))
+  }
+
+  async function startCheckout(event) {
+    event.preventDefault()
+    if (!pickupDateValue(customer.pickupDate)) {
+      setCheckoutError('Enter a valid upcoming date in DD/MM/YYYY. We are closed on Mondays.')
+      return
+    }
+    setIsCheckingOut(true)
+    setCheckoutError('')
+
+    try {
+      const response = await fetch('/api/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
+          customer,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Checkout could not be started.')
+      if (!result.url) throw new Error('Stripe did not return a checkout link.')
+
+      window.location.assign(result.url)
+    } catch (error) {
+      setCheckoutError(error.message || 'Checkout could not be started. Please try again.')
+      setIsCheckingOut(false)
+    }
   }
 
   return (
@@ -64,14 +152,22 @@ function MenuPage() {
                 <path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
             </button>
-            <a className="cart-button" href="/?cart=open" aria-label={`Shopping cart${cartCount ? `, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}`}>
+            <button
+              className="cart-button"
+              type="button"
+              aria-label={`Shopping cart${cartCount ? `, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}`}
+              aria-haspopup="dialog"
+              aria-expanded={isCartOpen}
+              ref={cartButton}
+              onClick={() => setIsCartOpen(true)}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 5h2l2.2 9.2h8.7l2-6H7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 <circle cx="9" cy="18" r="1.4" />
                 <circle cx="16" cy="18" r="1.4" />
               </svg>
               {cartCount > 0 && <span className="cart-count">{cartCount > 99 ? '99+' : cartCount}</span>}
-            </a>
+            </button>
           </div>
         </header>
 
@@ -98,6 +194,82 @@ function MenuPage() {
       </main>
 
       <p className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</p>
+
+      {isCartOpen && (
+        <div className="cart-layer">
+          <button className="cart-backdrop" type="button" aria-label="Close cart" onClick={() => setIsCartOpen(false)} />
+          <section
+            className="cart-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="menu-cart-title"
+          >
+            <div className="cart-drawer-header">
+              <div>
+                <p className="cart-kicker">AUTUMN&apos;S BAKEHOUSE</p>
+                <h2 id="menu-cart-title">Your cart <span>({cartCount})</span></h2>
+              </div>
+              <button ref={closeCartButton} className="cart-close" type="button" onClick={() => setIsCartOpen(false)} aria-label="Close cart">×</button>
+            </div>
+
+            {cartItems.length === 0 ? (
+              <div className="cart-empty">
+                <span aria-hidden="true">♡</span>
+                <h3>Your cart is waiting</h3>
+                <p>Add a bakehouse classic and it&apos;ll show up here.</p>
+                <button type="button" onClick={() => setIsCartOpen(false)}>Browse the menu</button>
+              </div>
+            ) : (
+              <div className="cart-content">
+                <div className="cart-items">
+                  {cartItems.map((item) => (
+                    <article className="cart-item" key={item.id}>
+                      <img src={item.image} alt="" />
+                      <div className="cart-item-details">
+                        <h3>{item.name}</h3>
+                        <p>{formatPrice(item.priceInCents)} each</p>
+                        <div className="cart-item-actions">
+                          <div className="quantity-control" aria-label={`${item.name} quantity`}>
+                            <button type="button" onClick={() => changeQuantity(item.id, -1)} aria-label={`Decrease ${item.name} quantity`}>−</button>
+                            <span aria-live="polite">{item.quantity}</span>
+                            <button type="button" onClick={() => changeQuantity(item.id, 1)} aria-label={`Increase ${item.name} quantity`}>+</button>
+                          </div>
+                          <button className="remove-item" type="button" onClick={() => removeFromCart(item.id)}>Remove</button>
+                        </div>
+                      </div>
+                      <strong className="cart-item-total">{formatPrice(item.priceInCents * item.quantity)}</strong>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="cart-summary">
+                  <div className="cart-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotalInCents)}</strong></div>
+                  <form className="pickup-form" onSubmit={startCheckout}>
+                    <h3>Pickup details</h3>
+                    <p>Choose a pickup date. We are closed on Mondays.</p>
+                    <label>
+                      Email for confirmation
+                      <input type="email" name="email" autoComplete="email" maxLength={254} required value={customer.email} onChange={updateCustomer} />
+                    </label>
+                    <label>
+                      Contact number
+                      <input type="tel" name="phone" autoComplete="tel" maxLength={30} required value={customer.phone} onChange={updateCustomer} />
+                    </label>
+                    <label>
+                      Pickup date
+                      <input type="text" name="pickupDate" placeholder="DD/MM/YYYY" inputMode="numeric" maxLength={10} required value={customer.pickupDate} onChange={updateCustomer} />
+                    </label>
+                    {checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}
+                    <button className="checkout-button" type="submit" disabled={isCheckingOut}>
+                      {isCheckingOut ? 'Opening secure checkout…' : 'Continue to secure checkout'}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <footer className="events-footer menu-footer">
         <div className="events-footer-main">
